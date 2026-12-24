@@ -1,0 +1,46 @@
+name: MegaFish
+version: '1.0.0'
+main: com.example.megafish.MegaFishPlugin
+api-version: '26.3'
+description: 'MegaFish 1cm-10m fishing plugin for Paper 26.3'
+authors:
+  - ExampleAuthor
+softdepend:
+  - Vault
+  - VaultUnlocked
+  - Essentials
+  - CustomForge
+
+commands:
+  fish:
+    description: '낚시꾼 상점 열기'
+    usage: '/낚시'
+    aliases:
+      - '낚시'
+    permission: megafish.use
+  fishtop:
+    description: '서버 최대어 TOP 10 보기'
+    usage: '/낚시순위'
+    aliases:
+      - '낚시순위'
+    permission: megafish.use
+  fishnpc:
+    description: 'OP 낚시꾼 NPC 관리'
+    usage: '/낚시npc <소환|제거>'
+    aliases:
+      - '낚시npc'
+    permission: megafish.admin
+  fishadmin:
+    description: 'OP 낚시 관리 및 테스트'
+    usage: '/낚시관리 <인기변경|리로드|티켓지급|물고기지급>'
+    aliases:
+      - '낚시관리'
+    permission: megafish.admin
+
+permissions:
+  megafish.use:
+    description: '낚시 상점 및 순위 조회'
+    default: true
+  megafish.admin:
+    description: 'OP 낚시 관리 권한'
+    default: op
