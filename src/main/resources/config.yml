@@ -1,0 +1,94 @@
+# ==============================================================================
+# MegaFish v1.0.0 설정 파일 (v5 최종 확정본 기준)
+# - 공식: 판매가 = 어종 기본가 * (길이(cm) / 50)^1.15 * 전설 보너스 * 인기 어종 보너스
+# ==============================================================================
+
+# 06:00 인기 어종 갱신 기준 월드
+world-name: "world"
+
+# 경제 플러그인 연동 (VaultUnlocked + EssentialsX)
+economy:
+  require-vault: true
+
+currency:
+  use-vault-format: false
+  unit: "원"
+  internal-starting-balance: 5000
+
+# 마을 낚시꾼 NPC 설정
+npc:
+  # false: 기본값 (마을의 낚시꾼 NPC 우클릭 전용)
+  # true: 유저도 어디서나 /낚시 명령어 허용
+  allow-user-command: false
+  profession: "FISHERMAN"
+  display-name: "낚시꾼"
+  subtitle: "우클릭으로 수산시장 열기"
+
+# 낚시 핵심 밸런스 설정
+fishing:
+  # 길이 보정 기준(cm) 및 지수
+  base-length-cm: 50.0
+  length-exponent: 1.15
+  # 전설 등급(600~1000cm) 최종 가격 배율
+  legendary-bonus: 2.5
+  # 매일 06:00 오늘의 인기 어종 판매가 배율 (1.30 = +30%)
+  popular-bonus: 1.30
+  popular-broadcast: true
+  # 낚시 보물 인챈트 책 -> 대장간 각인 뽑기권 자동 전환
+  convert-enchanted-book-to-ticket: true
+  # 낚시로 건진 바닐라 인챈트 장비(활/낚싯대) 정화
+  strip-vanilla-enchant-gear: true
+  # 낚은 대물 물고기 실수 섭취/화로 굽기 방지
+  protect-caught-fish: true
+
+# 어종 4종 (50cm 기준 기본가)
+species:
+  cod:
+    material: "COD"
+    name: "대구"
+    base-price: 32
+  salmon:
+    material: "SALMON"
+    name: "연어"
+    base-price: 48
+  pufferfish:
+    material: "PUFFERFISH"
+    name: "복어"
+    base-price: 80
+  tropical_fish:
+    material: "TROPICAL_FISH"
+    name: "열대어"
+    base-price: 120
+
+# 5단계 길이 등급 확률 (합계 1.0 = 100%)
+grades:
+  NORMAL:
+    name: "일반"
+    min-cm: 1
+    max-cm: 59
+    chance: 0.55
+    color: "GRAY"
+  LARGE:
+    name: "대어"
+    min-cm: 60
+    max-cm: 149
+    chance: 0.27
+    color: "GREEN"
+  GIANT:
+    name: "거대"
+    min-cm: 150
+    max-cm: 299
+    chance: 0.12
+    color: "AQUA"
+  RARE:
+    name: "희귀"
+    min-cm: 300
+    max-cm: 599
+    chance: 0.05
+    color: "LIGHT_PURPLE"
+  LEGENDARY:
+    name: "전설"
+    min-cm: 600
+    max-cm: 1000
+    chance: 0.01
+    color: "GOLD"
