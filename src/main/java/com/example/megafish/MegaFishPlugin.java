@@ -16,6 +16,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.logging.Level;
+import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
@@ -70,6 +71,7 @@ import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.RegisteredServiceProvider;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.profile.PlayerTextures;
 import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.util.Vector;
 
@@ -970,7 +972,11 @@ public final class MegaFishPlugin extends JavaPlugin implements Listener, Comman
         if (npcSkinName != null && !npcSkinName.isBlank()) {
             return ResolvableProfile.resolvableProfile().name(npcSkinName).build();
         }
-        return null;
+        return ResolvableProfile.resolvableProfile()
+                .skinPatch(patch -> patch
+                        .body(Key.key("customforge", "entity/fisherman_npc"))
+                        .model(PlayerTextures.SkinModel.CLASSIC))
+                .build();
     }
 
     private void spawnFishNpc(Player player) {
@@ -997,10 +1003,6 @@ public final class MegaFishPlugin extends JavaPlugin implements Listener, Comman
 
             EntityEquipment eq = m.getEquipment();
             if (eq != null) {
-                eq.setHelmet(dyedLeather(Material.LEATHER_HELMET, 210, 180, 110));
-                eq.setChestplate(dyedLeather(Material.LEATHER_CHESTPLATE, 38, 128, 158));
-                eq.setLeggings(dyedLeather(Material.LEATHER_LEGGINGS, 45, 72, 112));
-                eq.setBoots(dyedLeather(Material.LEATHER_BOOTS, 64, 52, 42));
                 eq.setItemInMainHand(new ItemStack(Material.FISHING_ROD));
                 eq.setItemInOffHand(new ItemStack(Material.TROPICAL_FISH_BUCKET));
             }
