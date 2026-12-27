@@ -1,6 +1,6 @@
 # ==============================================================================
-# MegaFish v1.0.0 설정 파일 (v5 최종 확정본 기준)
-# - 공식: 판매가 = 어종 기본가 * (길이(cm) / 50)^1.15 * 전설 보너스 * 인기 어종 보너스
+# MegaFish v1.0.1 설정 파일 (저점 낮고 고점 높은 대물 로또형 밸런스)
+# - 공식: 판매가 = 어종 기본가 * (길이(cm) / 50)^1.28 * 전설 보너스(3.2x) * 인기 어종 보너스(1.3x)
 # ==============================================================================
 
 # 06:00 인기 어종 갱신 기준 월드
@@ -15,22 +15,24 @@ currency:
   unit: "원"
   internal-starting-balance: 5000
 
-# 마을 낚시꾼 NPC 설정
+# 마을 낚시꾼 NPC 설정 (Paper 26.3 네이티브 Mannequin)
 npc:
   # false: 기본값 (마을의 낚시꾼 NPC 우클릭 전용)
   # true: 유저도 어디서나 /낚시 명령어 허용
   allow-user-command: false
-  profession: "FISHERMAN"
   display-name: "낚시꾼"
   subtitle: "우클릭으로 수산시장 열기"
+  skin-name: ""
+  skin-texture: ""
+  skin-signature: ""
 
-# 낚시 핵심 밸런스 설정
+# 낚시 핵심 밸런스 설정 (저점은 농사보다 낮게, 대물·전설 고점은 폭발적으로!)
 fishing:
-  # 길이 보정 기준(cm) 및 지수
+  # 길이 보정 기준(cm) 및 지수 (1.15 -> 1.28: 대물 길이 보상 대폭 강화)
   base-length-cm: 50.0
-  length-exponent: 1.15
-  # 전설 등급(600~1000cm) 최종 가격 배율
-  legendary-bonus: 2.5
+  length-exponent: 1.28
+  # 전설 등급(600~1000cm) 최종 가격 배율 (2.5 -> 3.2: 한 방 로또 극대화)
+  legendary-bonus: 3.2
   # 매일 06:00 오늘의 인기 어종 판매가 배율 (1.30 = +30%)
   popular-bonus: 1.30
   popular-broadcast: true
@@ -41,24 +43,24 @@ fishing:
   # 낚은 대물 물고기 실수 섭취/화로 굽기 방지
   protect-caught-fish: true
 
-# 어종 4종 (50cm 기준 기본가)
+# 어종 4종 (50cm 기준 기본가 — 일반/대어 저점은 낮추고, 거대/희귀/전설에서 지수 폭발!)
 species:
   cod:
     material: "COD"
     name: "대구"
-    base-price: 32
+    base-price: 24
   salmon:
     material: "SALMON"
     name: "연어"
-    base-price: 48
+    base-price: 36
   pufferfish:
     material: "PUFFERFISH"
     name: "복어"
-    base-price: 80
+    base-price: 64
   tropical_fish:
     material: "TROPICAL_FISH"
     name: "열대어"
-    base-price: 120
+    base-price: 95
 
 # 5단계 길이 등급 확률 (합계 1.0 = 100%)
 grades:
@@ -66,13 +68,13 @@ grades:
     name: "일반"
     min-cm: 1
     max-cm: 59
-    chance: 0.55
+    chance: 0.56
     color: "GRAY"
   LARGE:
     name: "대어"
     min-cm: 60
     max-cm: 149
-    chance: 0.27
+    chance: 0.26
     color: "GREEN"
   GIANT:
     name: "거대"

@@ -1,5 +1,7 @@
 package com.example.megafish;
 
+import com.destroystokyo.paper.profile.ProfileProperty;
+import io.papermc.paper.datacomponent.item.ResolvableProfile;
 import java.io.File;
 import java.io.IOException;
 import java.time.Duration;
@@ -34,9 +36,9 @@ import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.enchantments.Enchantment;
-import org.bukkit.entity.Display;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Item;
+import org.bukkit.entity.Mannequin;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.TextDisplay;
 import org.bukkit.entity.Villager;
@@ -56,11 +58,14 @@ import org.bukkit.event.player.PlayerFishEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerItemConsumeEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.inventory.EntityEquipment;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.MainHand;
 import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.inventory.meta.LeatherArmorMeta;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.RegisteredServiceProvider;
@@ -109,9 +114,11 @@ public final class MegaFishPlugin extends JavaPlugin implements Listener, Comman
     private long internalStartingBalance = 5_000L;
 
     private boolean allowUserCommand = false;
-    private String npcProfessionName = "FISHERMAN";
     private String npcDisplayName = "낚시꾼";
     private String npcSubtitle = "우클릭으로 수산시장 열기";
+    private String npcSkinName = "";
+    private String npcSkinTexture = "";
+    private String npcSkinSignature = "";
 
     private double baseLengthCm = 50.0;
     private double lengthExponent = 1.15;
@@ -344,9 +351,11 @@ public final class MegaFishPlugin extends JavaPlugin implements Listener, Comman
         internalStartingBalance = Math.max(0L, cfg.getLong("currency.internal-starting-balance", 5_000L));
 
         allowUserCommand = cfg.getBoolean("npc.allow-user-command", false);
-        npcProfessionName = cfg.getString("npc.profession", "FISHERMAN");
         npcDisplayName = cfg.getString("npc.display-name", "낚시꾼");
         npcSubtitle = cfg.getString("npc.subtitle", "우클릭으로 수산시장 열기");
+        npcSkinName = cfg.getString("npc.skin-name", "");
+        npcSkinTexture = cfg.getString("npc.skin-texture", "");
+        npcSkinSignature = cfg.getString("npc.skin-signature", "");
 
         baseLengthCm = Math.max(1.0, cfg.getDouble("fishing.base-length-cm", 50.0));
         lengthExponent = clamp(cfg.getDouble("fishing.length-exponent", 1.15), 0.5, 2.5);
@@ -941,17 +950,27 @@ public final class MegaFishPlugin extends JavaPlugin implements Listener, Comman
     // 낚시꾼 NPC 소환 · 제거 · 보호 이벤트
     // =========================================================================
 
-    private Villager.Profession resolveProfession(String raw) {
-        if (raw == null) return Villager.Profession.FISHERMAN;
-        return switch (raw.toUpperCase(Locale.ROOT)) {
-            case "FARMER" -> Villager.Profession.FARMER;
-            case "CARTOGRAPHER" -> Villager.Profession.CARTOGRAPHER;
-            case "LIBRARIAN" -> Villager.Profession.LIBRARIAN;
-            case "TOOLSMITH" -> Villager.Profession.TOOLSMITH;
-            case "ARMORER" -> Villager.Profession.ARMORER;
-            case "WEAPONSMITH" -> Villager.Profession.WEAPONSMITH;
-            default -> Villager.Profession.FISHERMAN;
-        };
+    private ItemStack dyedLeather(Material mat, int r, int g, int b) {
+        ItemStack stack = new ItemStack(mat);
+        if (stack.getItemMeta() instanceof LeatherArmorMeta meta) {
+            meta.setColor(Color.fromRGB(r, g, b));
+            stack.setItemMeta(meta);
+        }
+        return stack;
+    }
+
+    private ResolvableProfile buildNpcProfile() {
+        if (npcSkinTexture != null && !npcSkinTexture.isBlank()) {
+            ResolvableProfile.Builder b = ResolvableProfile.resolvableProfile();
+            if (npcSkinName != null && !npcSkinName.isBlank()) b.name(npcSkinName);
+            b.addProperty(new ProfileProperty("textures", npcSkinTexture,
+                    (npcSkinSignature != null && !npcSkinSignature.isBlank()) ? npcSkinSignature : null));
+            return b.build();
+        }
+        if (npcSkinName != null && !npcSkinName.isBlank()) {
+            return ResolvableProfile.resolvableProfile().name(npcSkinName).build();
+        }
+        return null;
     }
 
     private void spawnFishNpc(Player player) {
@@ -962,52 +981,48 @@ public final class MegaFishPlugin extends JavaPlugin implements Listener, Comman
             return;
         }
 
-        Villager.Profession profession = resolveProfession(npcProfessionName);
-        Villager villager = world.spawn(loc, Villager.class, v -> {
-            v.setProfession(profession);
-            v.setVillagerLevel(5);
-            v.setVillagerExperience(1);
-            v.setAI(false);
-            v.setSilent(true);
-            v.setInvulnerable(true);
-            v.setCollidable(false);
-            v.setPersistent(true);
-            v.setRemoveWhenFarAway(false);
-            v.getPersistentDataContainer().set(npcTagKey, PersistentDataType.BYTE, (byte) 1);
+        world.spawn(loc, Mannequin.class, m -> {
+            m.setImmovable(true);
+            m.setInvulnerable(true);
+            m.setSilent(true);
+            m.setPersistent(true);
+            m.setRemoveWhenFarAway(false);
+            m.setMainHand(MainHand.RIGHT);
+            m.customName(plainBold(npcDisplayName, NamedTextColor.AQUA));
+            m.setCustomNameVisible(true);
+            m.setDescription(plain(npcSubtitle, NamedTextColor.YELLOW));
+
+            ResolvableProfile profile = buildNpcProfile();
+            if (profile != null) m.setProfile(profile);
+
+            EntityEquipment eq = m.getEquipment();
+            if (eq != null) {
+                eq.setHelmet(dyedLeather(Material.LEATHER_HELMET, 210, 180, 110));
+                eq.setChestplate(dyedLeather(Material.LEATHER_CHESTPLATE, 38, 128, 158));
+                eq.setLeggings(dyedLeather(Material.LEATHER_LEGGINGS, 45, 72, 112));
+                eq.setBoots(dyedLeather(Material.LEATHER_BOOTS, 64, 52, 42));
+                eq.setItemInMainHand(new ItemStack(Material.FISHING_ROD));
+                eq.setItemInOffHand(new ItemStack(Material.TROPICAL_FISH_BUCKET));
+            }
+            m.getPersistentDataContainer().set(npcTagKey, PersistentDataType.BYTE, (byte) 1);
         });
 
-        Location labelLoc = loc.clone().add(0.0, 2.30, 0.0);
-        Component labelText = Component.text(npcDisplayName, NamedTextColor.AQUA, TextDecoration.BOLD)
-                .append(Component.newline())
-                .append(Component.text(npcSubtitle, NamedTextColor.YELLOW).decoration(TextDecoration.BOLD, false));
-
-        world.spawn(labelLoc, TextDisplay.class, display -> {
-            display.text(labelText);
-            display.setBillboard(Display.Billboard.CENTER);
-            display.setDefaultBackground(false);
-            display.setBackgroundColor(Color.fromARGB(135, 10, 25, 47));
-            display.setShadowed(true);
-            display.setSeeThrough(false);
-            display.setInvulnerable(true);
-            display.setPersistent(true);
-            display.getPersistentDataContainer().set(npcLabelOwnerKey, PersistentDataType.STRING, villager.getUniqueId().toString());
-        });
-
-        player.playSound(loc, Sound.ENTITY_VILLAGER_YES, 0.8f, 1.0f);
-        player.sendMessage(Component.text("[낚시 NPC] ", NamedTextColor.AQUA)
-                .append(Component.text("현재 위치에 낚시꾼 NPC를 소환했습니다! (제거: NPC를 보고 /낚시npc 제거)", NamedTextColor.GREEN)));
+        player.playSound(loc, Sound.ENTITY_FISHING_BOBBER_SPLASH, 0.8f, 1.15f);
+        player.sendMessage(Component.text("[낚시 NPC] ", NamedTextColor.AQUA, TextDecoration.BOLD)
+                .append(Component.text("마네킹 낚시꾼 NPC를 소환했습니다! (제거: 바라보고 /낚시npc 제거)", NamedTextColor.GREEN)
+                        .decoration(TextDecoration.BOLD, false)));
     }
 
     private void removeLookedFishNpc(Player player) {
         Location eye = player.getEyeLocation();
         Vector direction = eye.getDirection().normalize();
 
-        Villager bestTarget = null;
+        Entity bestTarget = null;
         double bestScore = -1.0;
 
         for (Entity entity : player.getNearbyEntities(6.0, 6.0, 6.0)) {
-            if (!(entity instanceof Villager villager) || !isFishNpc(villager)) continue;
-            Vector toEntity = villager.getLocation().add(0.0, 1.0, 0.0).toVector().subtract(eye.toVector());
+            if (!(entity instanceof Mannequin || entity instanceof Villager) || !isFishNpc(entity)) continue;
+            Vector toEntity = entity.getLocation().add(0.0, 1.0, 0.0).toVector().subtract(eye.toVector());
             double distance = toEntity.length();
             if (distance > 6.5) continue;
             double dot = toEntity.normalize().dot(direction);
@@ -1015,7 +1030,7 @@ public final class MegaFishPlugin extends JavaPlugin implements Listener, Comman
                 double score = dot - (distance * 0.03);
                 if (score > bestScore) {
                     bestScore = score;
-                    bestTarget = villager;
+                    bestTarget = entity;
                 }
             }
         }
@@ -1029,7 +1044,7 @@ public final class MegaFishPlugin extends JavaPlugin implements Listener, Comman
         bestTarget.remove();
         player.playSound(player.getLocation(), Sound.ENTITY_ITEM_BREAK, 0.6f, 1.0f);
         player.sendMessage(Component.text("[낚시 NPC] ", NamedTextColor.AQUA)
-                .append(Component.text("낚시꾼 NPC와 이름표를 제거했습니다.", NamedTextColor.YELLOW)));
+                .append(Component.text("낚시꾼 NPC를 제거했습니다.", NamedTextColor.YELLOW)));
     }
 
     private void removeNpcLabels(Entity villager) {
